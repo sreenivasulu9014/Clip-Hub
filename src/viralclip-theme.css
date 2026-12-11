@@ -1,0 +1,29 @@
+/* The homepage, account, dashboard, and workbench share these brand tokens. */
+:root {
+  color-scheme: dark;
+  --radius: 0.625rem;
+  --font-body-family: "Manrope", "Segoe UI", sans-serif;
+  --font-display-family: var(--font-body-family);
+  --viral-orange: oklch(0.72 0.19 43);
+  --viral-pink: oklch(0.68 0.24 6);
+  --viral-violet: oklch(0.61 0.24 293);
+  --background: oklch(0.13 0 0);
+  --foreground: oklch(0.98 0 0);
+  --card: oklch(0.19 0 0);
+  --surface-deep: oklch(0.16 0 0);
+  --surface-raised: oklch(0.21 0 0);
+  --muted: oklch(0.2 0 0);
+  --muted-foreground: oklch(0.72 0.01 285);
+  --accent: oklch(0.24 0 0);
+  --border: oklch(0.29 0 0);
+  --primary: var(--viral-orange);
+  --primary-foreground: oklch(0.12 0 0);
+  --ring: var(--viral-orange);
+  --gradient-brand: linear-gradient(110deg, var(--viral-orange), var(--viral-pink) 52%, var(--viral-violet));
+  --brand-hero-glow: radial-gradient(ellipse at 50% 35%, color-mix(in oklch, var(--viral-orange) 12%, transparent), transparent 58%);
+  --brand-ambient-glow:
+    radial-gradient(ellipse at 24% 48%, color-mix(in oklch, var(--viral-orange) 20%, transparent), transparent 52%),
+    radial-gradient(ellipse at 78% 50%, color-mix(in oklch, var(--viral-pink) 16%, transparent), transparent 50%);
+  --brand-selected: color-mix(in oklch, var(--viral-orange) 14%, var(--card));
+  --brand-selected-border: color-mix(in oklch, var(--viral-orange) 50%, var(--border));
+}

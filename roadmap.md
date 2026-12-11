@@ -1,0 +1,4 @@
+- [ ] Add licensed, locally hosted creator footage and playable short-form previews to ViralClip’s marketing and demo views.
+- [ ] Keep playback, filtering, preview controls, and demo-only processing disclosures clear and responsive.
+- [ ] Add a visually rich “Create once. Be everywhere.” format showcase beneath the clip gallery, with planned platform destinations.
+- [ ] Verify desktop/mobile playback, route metadata, existing tests, and commit the finished changes.

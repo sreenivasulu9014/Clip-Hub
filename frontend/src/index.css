@@ -1,0 +1,27 @@
+@import "../../src/viralclip-theme.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body-family);
+  font-feature-settings: "ss01" on;
+  scrollbar-color: var(--border) var(--surface-deep);
+}
+
+@layer utilities {
+  .glass {
+    background: color-mix(in oklch, var(--surface-deep) 75%, transparent);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .glass-card {
+    background: color-mix(in oklch, var(--card) 50%, transparent);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+}
