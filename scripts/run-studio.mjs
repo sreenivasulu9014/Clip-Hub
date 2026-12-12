@@ -71,7 +71,7 @@ try {
     await waitForService(backend, backendPort, "/api/health");
   }
   if (!closing) {
-    website = start(process.execPath, [vite, "dev", "--host", "127.0.0.1", "--port", String(sitePort), "--strictPort"], {
+    website = start(process.execPath, ["--env-file-if-exists=.env.local", vite, "dev", "--host", "127.0.0.1", "--port", String(sitePort), "--strictPort"], {
       ...process.env,
       VIRALCLIP_LOCAL: "1",
       VITE_VIRALCLIP_LOCAL: "1",

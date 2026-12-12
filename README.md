@@ -24,9 +24,18 @@ Open [the website](http://127.0.0.1:5173/), choose **Dashboard**, enter the demo
 - Download rendered MP4s and use **Post details** for platform-specific copy. Direct YouTube publishing requires real OAuth credentials. The calendar tracks publishing plans.
 - The first transcription may download a Whisper model. Copy `.env.example` to `.env` to choose a model, storage location, or FFmpeg path. The default database, uploads, and renders are under `storage/`. Keep the backend bound to loopback since it serves a single local user.
 
-## Hosted Google and GitHub sign-in
+## Direct Google sign-in
 
-The account page uses Supabase Auth with a code exchange (PKCE) for Google and GitHub sign-in.
+1. Create a dedicated **Web application** client in [Google Auth Platform](https://console.cloud.google.com/auth/clients). Under **Authorized redirect URIs**, add exactly `http://127.0.0.1:5173/auth/google/callback`. Add your account as a test user if your Google OAuth app is in testing.
+2. Copy `.env.example` to `.env.local` if it does not already exist. Set `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` to the dedicated client's credentials. Keep the existing `GOOGLE_OAUTH_ORIGIN=http://127.0.0.1:5173` for local use.
+3. Run `node -p "require('node:crypto').randomBytes(32).toString('hex')"` and set `GOOGLE_SESSION_SECRET` to the generated value. Keep `.env.local` out of Git.
+4. Restart `npm run studio` and select **Continue with Google** at [the account page](http://127.0.0.1:5173/account). After approval Google returns you to the Creator Dashboard.
+
+For production, use a server-backed deployment. Set these same names as runtime environment variables, set `GOOGLE_OAUTH_ORIGIN` to the production HTTPS origin, and add that origin plus `/auth/google/callback` to the Google client's redirect URIs. Google login identifies your account on the site. The clipping workbench continues to run as a separate single-user local tool.
+
+## Hosted Google and GitHub sign-in with Supabase
+
+Supabase is optional for Google and is used for GitHub sign-in. When both are configured, **Continue with Google** uses the direct server-side Google connection.
 
 1. In Supabase **Authentication → Providers**, enable Google. Copy the callback URI displayed there, typically `https://<project-ref>.supabase.co/auth/v1/callback`.
 2. In Google Auth Platform, create a dedicated **Web application** client for ViralClip. Add that exact Supabase callback under **Authorized redirect URIs**. Add the client ID and secret in the Supabase Google provider settings. If the Google OAuth app is in testing, add your sign-in account to its test users.

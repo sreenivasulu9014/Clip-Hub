@@ -6,12 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { demoEmail, demoPassword, setDemoSession, useDemoSession } from "@/lib/viralclip-demo-session";
 import { authAvatar, authDisplayName, completeHostedAuth, hasHostedAuth, signOutHosted, startHostedAuth, useHostedAuth } from "@/lib/viralclip-auth";
+import { signOutGoogle, useGoogleSignIn } from "@/lib/google-auth";
 import { BrandMark, demoClips } from "./viralclip-shared";
 
 export function ViralClipAccount() {
   const navigate = useNavigate();
   const hasSession = useDemoSession();
   const hostedSession = useHostedAuth();
+  const google = useGoogleSignIn();
+  const signedIn = google?.user || hostedSession;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -20,6 +23,14 @@ export function ViralClipAccount() {
 
   useEffect(() => {
     let cancelled = false;
+    const googleError = new URLSearchParams(window.location.search).get("google");
+    if (googleError) {
+      setAuthMessage(googleError === "unavailable"
+        ? "Google sign-in needs server configuration. The demo workspace is available below."
+        : googleError === "cancelled"
+          ? "Google sign-in was cancelled. You can try again."
+          : "Google sign-in could not be completed. Try again from this tab.");
+    }
     void completeHostedAuth().then((session) => {
       if (!cancelled && session) {
         setDemoSession(false);
@@ -47,8 +58,14 @@ export function ViralClipAccount() {
 
   async function signIn(provider: "google" | "github") {
     setAuthMessage("");
+    if (provider === "google" && google?.enabled) {
+      window.location.assign("/auth/google/start");
+      return;
+    }
     if (!hasHostedAuth()) {
-      setAuthMessage("Google and GitHub sign-in need a configured Supabase project. You can open the demo dashboard below.");
+      setAuthMessage(provider === "google"
+        ? "Google sign-in needs server configuration. You can use the demo dashboard below."
+        : "GitHub sign-in needs a configured Supabase project.");
       return;
     }
     setAuthLoading(true);
@@ -60,9 +77,18 @@ export function ViralClipAccount() {
     }
   }
 
-  function signOut() {
+  async function signOut() {
+    if (google?.user) {
+      try {
+        await signOutGoogle();
+      } catch {
+        setAuthMessage("Sign-out could not be completed. Try again.");
+        return;
+      }
+    }
     signOutHosted();
     setDemoSession(false);
+    if (google?.user) window.location.assign("/account");
   }
 
   return (
@@ -76,28 +102,38 @@ export function ViralClipAccount() {
             <p className="mt-2 text-base leading-relaxed text-muted-foreground">
               Continue with Google or GitHub, or open the demo dashboard in this tab.
             </p>
-            {hostedSession ? (
+            {signedIn ? (
               <div className="mt-6 space-y-4">
                 <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-3">
-                  {authAvatar(hostedSession) ? <img alt="" className="size-10 rounded-full" src={authAvatar(hostedSession)} /> : <div className="grid size-10 place-items-center rounded-full bg-primary/15 text-sm font-bold text-primary">{authDisplayName(hostedSession).slice(0, 1).toUpperCase()}</div>}
-                  <div className="min-w-0"><p className="truncate font-semibold text-foreground">{authDisplayName(hostedSession)}</p><p className="truncate text-sm text-muted-foreground">{hostedSession.user.email ?? "Hosted account"}</p></div>
+                  {!google?.user && authAvatar(hostedSession) ? <img alt="" className="size-10 rounded-full" src={authAvatar(hostedSession)} /> : <div className="grid size-10 place-items-center rounded-full bg-primary/15 text-sm font-bold text-primary">{(google?.user?.name ?? authDisplayName(hostedSession)).slice(0, 1).toUpperCase()}</div>}
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-foreground">{google?.user?.name ?? authDisplayName(hostedSession)}</p>
+                    <p className="truncate text-sm text-muted-foreground">{google?.user?.email ?? hostedSession?.user.email ?? "Hosted account"}</p>
+                  </div>
                 </div>
                 <Button asChild className="w-full" variant="viral"><Link to="/studio">Open dashboard</Link></Button>
                 <Button className="w-full" onClick={signOut} variant="outline"><LogOut aria-hidden="true" className="mr-2 size-4" /> Sign out</Button>
               </div>
-            ) : hasSession ? (
-              <Button asChild className="mt-6 w-full" variant="viral"><Link to="/studio">Open demo dashboard</Link></Button>
             ) : (
               <div className="mt-6 space-y-5">
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Button className="h-11 gap-2" disabled={authLoading} onClick={() => signIn("google")} variant="outline"><span aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-white text-sm font-bold text-[#4285f4]">G</span> Continue with Google</Button>
+                  <Button className="h-11 gap-2" disabled={authLoading || google === null} onClick={() => void signIn("google")} variant="outline"><span aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-white text-sm font-bold text-[#4285f4]">G</span> Continue with Google</Button>
                   <Button className="h-11 gap-2" disabled={authLoading} onClick={() => signIn("github")} variant="outline"><Github aria-hidden="true" className="size-4" /> Continue with GitHub</Button>
                 </div>
-                {authMessage && <p className="rounded-lg border border-primary/25 bg-primary/5 p-3 text-sm leading-5 text-muted-foreground" role="status">{authMessage}</p>}
+                {google?.enabled === false && !hasHostedAuth() && (
+                  <p className="text-sm leading-6 text-muted-foreground">
+                    Google sign-in is awaiting server setup.{" "}
+                    <a className="text-primary underline underline-offset-4" href="https://github.com/sreenivasulu9014/Clip-Hub#direct-google-sign-in">Google setup guide</a>
+                  </p>
+                )}
                 <div className="flex items-center gap-3 text-xs uppercase tracking-[0.18em] text-muted-foreground"><span className="h-px flex-1 bg-border" /> or use demo <span className="h-px flex-1 bg-border" /></div>
-                <Button className="w-full gap-2" onClick={enterDemo} variant="viral">
-                  <LayoutDashboard aria-hidden="true" className="size-4" /> Enter demo dashboard
-                </Button>
+                {hasSession ? (
+                  <Button asChild className="w-full" variant="viral"><Link to="/studio">Open demo dashboard</Link></Button>
+                ) : (
+                  <Button className="w-full gap-2" onClick={enterDemo} variant="viral">
+                    <LayoutDashboard aria-hidden="true" className="size-4" /> Enter demo dashboard
+                  </Button>
+                )}
                 <details className="rounded-xl border border-border p-4">
                   <summary className="cursor-pointer text-sm font-medium text-foreground">Use the demo email and password</summary>
                   <form aria-label="Demo credentials" className="mt-4 grid gap-3" onSubmit={submitDemo}>
@@ -120,6 +156,7 @@ export function ViralClipAccount() {
                 </details>
               </div>
             )}
+            {authMessage && <p className="mt-4 rounded-lg border border-primary/25 bg-primary/5 p-3 text-sm leading-5 text-muted-foreground" role="status">{authMessage}</p>}
             <Button asChild className="mt-5 px-0" variant="link"><Link to="/">Back to homepage</Link></Button>
           </section>
           <aside className="space-y-5 border-t border-border bg-surface-deep/80 p-6 sm:p-9 md:border-t-0 md:border-l" aria-label="Dashboard preview">

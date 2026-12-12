@@ -46,6 +46,7 @@ import { getPlanPrice, proposedPlans, type BillingCadence } from "@/lib/viralcli
 import { blogPosts } from "@/lib/blog-posts";
 import { setDemoSession, useDemoSession } from "@/lib/viralclip-demo-session";
 import { useHostedAuth } from "@/lib/viralclip-auth";
+import { useGoogleSignIn } from "@/lib/google-auth";
 import { BrandMark, demoClips, EditorPreview, UrlIntake } from "./viralclip-shared";
 import { ClipVideoCard } from "./viralclip-video";
 
@@ -98,11 +99,10 @@ const useCases = [
   { label: "Educators", description: "Make useful lessons easier to find and revisit.", image: fitnessCoach, icon: Captions },
 ] as const;
 
-function SiteHeader() {
+function SiteHeader({ signedIn }: { signedIn: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const hasSession = useDemoSession();
-  const hostedSession = useHostedAuth();
-  const dashboardRoute = hasSession || hostedSession ? "/studio" : "/account";
+  const dashboardRoute = hasSession || signedIn ? "/studio" : "/account";
 
   return (
     <>
@@ -128,8 +128,8 @@ function SiteHeader() {
           </nav>
           <div className="hidden items-center gap-3 sm:flex">
             <Link className="text-sm text-muted-foreground hover:text-foreground lg:hidden" to="/blog">Blog</Link>
-            {hasSession || hostedSession ? (
-              <Button asChild className="text-muted-foreground" variant="ghost"><Link to="/account">{hostedSession ? "Account" : "Demo account"}</Link></Button>
+            {hasSession || signedIn ? (
+              <Button asChild className="text-muted-foreground" variant="ghost"><Link to="/account">{signedIn ? "Account" : "Demo account"}</Link></Button>
             ) : (
               <Button asChild className="text-muted-foreground" variant="ghost"><Link to="/account">Log in</Link></Button>
             )}
@@ -158,7 +158,7 @@ function SiteHeader() {
                   </a>
                 ))}
                 <Link className="rounded-md px-3 py-3 text-sm text-foreground transition-colors hover:bg-accent" onClick={() => setMenuOpen(false)} to="/blog">Blog</Link>
-                <Button asChild className="mt-3" variant="outline"><Link to="/account" onClick={() => setMenuOpen(false)}>{hostedSession ? "Account" : hasSession ? "Demo account" : "Log in"}</Link></Button>
+                <Button asChild className="mt-3" variant="outline"><Link to="/account" onClick={() => setMenuOpen(false)}>{signedIn ? "Account" : hasSession ? "Demo account" : "Log in"}</Link></Button>
                 <Button asChild variant="viral"><Link to={dashboardRoute} onClick={() => setMenuOpen(false)}>Dashboard</Link></Button>
               </nav>
             </SheetContent>
@@ -489,16 +489,15 @@ const workflowSteps = [
   { number: "04", title: "Take it with you", text: "Prepare a clip for the format you need.", icon: ArrowUpRight },
 ] as const;
 
-function WorkflowSection() {
-  const hostedSession = useHostedAuth();
+function WorkflowSection({ signedIn }: { signedIn: boolean }) {
   return (
     <section className="border-y border-border bg-surface-deep/50 py-20 sm:py-28" id="how-it-works">
       <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
         <div className="mb-12 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionHeading eyebrow="A shorter path to short-form" title="From long video to ready-to-share." description="Four clear steps. You stay in control of the final cut." />
           <Button asChild className="w-fit" variant="viral">
-            <Link onClick={() => { if (!hostedSession) setDemoSession(true); }} to="/studio">
-              {hostedSession ? "Open dashboard" : "Try the demo workspace"}
+            <Link onClick={() => { if (!signedIn) setDemoSession(true); }} to="/studio">
+              {signedIn ? "Open dashboard" : "Try the demo workspace"}
             </Link>
           </Button>
         </div>
@@ -730,16 +729,19 @@ function SiteFooter() {
 }
 
 export function ViralClipSite() {
+  const google = useGoogleSignIn();
+  const hostedSession = useHostedAuth();
+  const signedIn = Boolean(google?.user || hostedSession);
   return (
     <div className="min-h-screen overflow-hidden bg-background text-foreground">
-      <SiteHeader />
+      <SiteHeader signedIn={signedIn} />
       <main>
         <Hero />
         <DestinationStrip />
         <MadeWithSection />
         <FeatureSection />
         <BentoSection />
-        <WorkflowSection />
+        <WorkflowSection signedIn={signedIn} />
         <EditorSection />
         <UseCasesSection />
         <CreatorGuidesSection />

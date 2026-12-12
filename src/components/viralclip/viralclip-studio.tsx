@@ -23,7 +23,8 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { setDemoSession, useDemoSession } from "@/lib/viralclip-demo-session";
-import { signOutHosted, useHostedAuth } from "@/lib/viralclip-auth";
+import { authDisplayName, signOutHosted, useHostedAuth } from "@/lib/viralclip-auth";
+import { signOutGoogle, useGoogleSignIn } from "@/lib/google-auth";
 import { getPlanPrice, proposedPlans, type BillingCadence } from "@/lib/viralclip-pricing";
 import { BrandMark, demoClips, EditorPreview, UrlIntake } from "./viralclip-shared";
 
@@ -50,7 +51,12 @@ function DemoBanner() {
 
 type StudioSummary = { total_videos: number; total_clips: number; total_approved: number };
 
-function LocalStudioDashboard({ hasSession, onSignOut }: { hasSession: boolean; onSignOut: () => void }) {
+function LocalStudioDashboard({ hasSession, name, signOutError, onSignOut }: {
+  hasSession: boolean;
+  name: string | undefined;
+  signOutError: string;
+  onSignOut: () => void;
+}) {
   const [summary, setSummary] = useState<StudioSummary>();
   const [error, setError] = useState(false);
 
@@ -70,11 +76,14 @@ function LocalStudioDashboard({ hasSession, onSignOut }: { hasSession: boolean; 
     <div className="min-h-screen bg-background text-foreground">
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 border-b border-border px-5 py-4 sm:px-8">
         <Link aria-label="ViralClip homepage" to="/"><BrandMark /></Link>
-        {hasSession && <Button onClick={onSignOut} size="sm" type="button" variant="outline">Sign out</Button>}
+        {hasSession
+          ? <Button onClick={onSignOut} size="sm" type="button" variant="outline">Sign out</Button>
+          : <Button asChild size="sm" variant="outline"><Link to="/account">Sign in</Link></Button>}
       </header>
       <main className="mx-auto max-w-6xl px-5 py-9 sm:px-8 sm:py-14">
+        {signOutError && <p className="mb-4 text-sm text-destructive" role="alert">{signOutError}</p>}
         <section className="brand-panel rounded-2xl border border-border p-6 sm:p-9" aria-labelledby="local-dashboard-title">
-          <p className="text-sm font-semibold text-primary">Local Studio</p>
+          <p className="text-sm font-semibold text-primary">{name ? `Welcome, ${name}` : "Local Studio"}</p>
           <h1 id="local-dashboard-title" className="mt-2 font-display text-4xl font-extrabold tracking-tight">Creator <span className="gradient-text">dashboard</span></h1>
           <p className="mt-3 max-w-lg text-base leading-relaxed text-muted-foreground">
             Import footage, generate captioned Shorts, and review and download your clips on this computer.
@@ -135,12 +144,12 @@ function Sidebar({ active, onSelect }: { active: string; onSelect: (value: strin
   );
 }
 
-function DashboardHome({ onNavigate, hasSession }: { onNavigate: (value: string) => void; hasSession: boolean }) {
+function DashboardHome({ onNavigate, welcome }: { onNavigate: (value: string) => void; welcome: string }) {
   return (
     <div className="mx-auto w-full max-w-7xl px-5 py-7 sm:px-7 sm:py-10">
       <div className="brand-panel grid gap-8 rounded-2xl border border-border p-5 sm:p-7 xl:grid-cols-[minmax(0,1.3fr)_minmax(260px,0.7fr)] xl:items-end">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-primary">{hasSession ? "Welcome, demo creator" : "Guest preview"}</p>
+          <p className="text-sm font-semibold text-primary">{welcome}</p>
           <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight text-foreground sm:text-4xl">Creator <span className="gradient-text">dashboard</span></h1>
           <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">Start with a video link or upload a file to explore the demo flow.</p>
           <div className="mt-6"><UrlIntake buttonLabel="Create a preview" id="studio-video-url" /></div>
@@ -293,18 +302,30 @@ function BillingPanel() {
 
 export function ViralClipStudio() {
   const [active, setActive] = useState("Overview");
+  const [signOutError, setSignOutError] = useState("");
   const hasSession = useDemoSession();
   const hostedSession = useHostedAuth();
+  const google = useGoogleSignIn();
+  const name = google?.user?.name ?? (hostedSession ? authDisplayName(hostedSession) : undefined);
   const navigate = useNavigate();
 
-  function signOut() {
+  async function signOut() {
+    setSignOutError("");
+    if (google?.user) {
+      try {
+        await signOutGoogle();
+      } catch {
+        setSignOutError("Sign-out could not be completed. Try again.");
+        return;
+      }
+    }
     signOutHosted();
     setDemoSession(false);
     void navigate({ to: "/account" });
   }
 
   if (import.meta.env["VITE_VIRALCLIP_LOCAL"] === "1") {
-    return <LocalStudioDashboard hasSession={hasSession || Boolean(hostedSession)} onSignOut={signOut} />;
+    return <LocalStudioDashboard hasSession={hasSession || Boolean(name)} name={name} onSignOut={signOut} signOutError={signOutError} />;
   }
 
   return (
@@ -313,18 +334,19 @@ export function ViralClipStudio() {
         <div className="flex min-w-0 items-center gap-3"><Link aria-label="ViralClip home" className="lg:hidden" to="/"><BrandMark compact /></Link><span className="truncate text-sm font-semibold">ViralClip <span className="font-normal text-muted-foreground">Studio</span></span></div>
         <div className="flex shrink-0 items-center gap-2">
           <Button asChild size="sm" variant="ghost"><Link to="/">Home</Link></Button>
-          {hasSession || hostedSession ? (
+          {hasSession || name ? (
             <Button onClick={signOut} size="sm" type="button" variant="outline">Sign out</Button>
           ) : (
-            <Button asChild size="sm" variant="outline"><Link to="/account">Demo sign-in</Link></Button>
+            <Button asChild size="sm" variant="outline"><Link to="/account">Sign in</Link></Button>
           )}
         </div>
       </header>
+      {signOutError && <p className="px-5 py-3 text-sm text-destructive" role="alert">{signOutError}</p>}
       <DemoBanner />
       <div className="grid min-h-[calc(100vh-118px)] lg:grid-cols-[220px_minmax(0,1fr)]">
         <Sidebar active={active} onSelect={setActive} />
         <main className="min-w-0">
-          {active === "Overview" && <DashboardHome hasSession={hasSession} onNavigate={setActive} />}
+          {active === "Overview" && <DashboardHome onNavigate={setActive} welcome={name ? `Welcome, ${name}` : hasSession ? "Welcome, demo creator" : "Guest preview"} />}
           {active === "New project" && <div className="mx-auto w-full max-w-4xl px-5 py-7 sm:px-7 sm:py-10"><p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-primary">New project</p><h1 className="mt-3 font-display text-3xl font-semibold text-foreground">Start with a source video.</h1><p className="mt-2 text-sm text-muted-foreground">Try a link or select a video file to see the preview states.</p><div className="mt-6"><UrlIntake buttonLabel="Continue to preview" id="new-project-video-url" /></div><div className="mt-8 rounded-lg border border-border bg-card p-5"><div className="flex items-start gap-3"><Upload aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" /><div><h2 className="text-xs font-semibold text-foreground">No files leave this page</h2><p className="mt-2 text-xs leading-5 text-muted-foreground">The upload control only displays the selected filename. No storage or video processing is connected.</p></div></div></div></div>}
           {active === "My projects" && <ProjectList onNavigate={setActive} />}
           {active === "Generated clips" && <GeneratedClips />}
