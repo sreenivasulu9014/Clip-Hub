@@ -110,7 +110,14 @@ export async function completeHostedAuth() {
     if (!response.ok) throw new Error("The hosted auth service did not return a user profile.");
     const user = (await response.json()) as AuthUser;
     const expiresIn = Number(hash.get("expires_in") ?? 3600);
-    writeSession({ access_token: accessToken, refresh_token: hash.get("refresh_token") ?? undefined, expires_at: Math.floor(Date.now() / 1000) + expiresIn, user, provider });
+    const refreshToken = hash.get("refresh_token");
+    writeSession({
+      access_token: accessToken,
+      ...(refreshToken ? { refresh_token: refreshToken } : {}),
+      expires_at: Math.floor(Date.now() / 1000) + expiresIn,
+      user,
+      provider,
+    });
     window.sessionStorage.removeItem(pendingProviderKey);
     window.history.replaceState({}, document.title, `${window.location.pathname}${window.location.search}`);
     return readSession();
@@ -123,4 +130,3 @@ export async function completeHostedAuth() {
 export function signOutHosted() {
   writeSession(null);
 }
-

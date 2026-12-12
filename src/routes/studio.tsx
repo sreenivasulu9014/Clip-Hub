@@ -5,6 +5,7 @@ import { ViralClipStudio } from "@/components/viralclip/viralclip-studio";
 export const Route = createFileRoute("/studio")({
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "ViralClip Studio — Interactive preview" },
       { name: "description", content: "Explore the ViralClip video editing workspace with sample projects and an interactive editor preview." },
       { property: "og:title", content: "ViralClip Studio — Interactive preview" },

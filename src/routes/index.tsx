@@ -1,16 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
+import cover from "@/assets/viralclip-podcast-host.jpg";
 import { ViralClipSite } from "@/components/viralclip/viralclip-site";
+import { pageSeo } from "@/lib/site-seo";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "ViralClip — One video. Endless viral moments." },
-      { name: "description", content: "Turn podcasts, interviews, and long-form video into scroll-stopping short clips with ViralClip." },
-      { property: "og:title", content: "ViralClip — One video. Endless viral moments." },
-      { property: "og:description", content: "Preview a more focused way to turn long-form video into short-form moments." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
+  head: () => pageSeo({
+    title: "Turn Long Videos into YouTube Shorts & Instagram Reels | ViralClip",
+    description: "Turn podcasts, interviews, and long videos into captioned vertical clips. Explore ViralClip Studio and creator guides for YouTube Shorts and Instagram Reels.",
+    path: "/",
+    image: cover,
+    imageAlt: "Podcast host recording a video in a studio",
   }),
   component: Index,
 });

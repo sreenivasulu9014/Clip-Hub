@@ -44,6 +44,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { getPlanPrice, proposedPlans, type BillingCadence } from "@/lib/viralclip-pricing";
+import { blogPosts } from "@/lib/blog-posts";
 import { useDemoSession } from "@/lib/viralclip-demo-session";
 import { BrandMark, demoClips, EditorPreview, UrlIntake } from "./viralclip-shared";
 
@@ -121,8 +122,10 @@ function SiteHeader() {
                 {item.label}
               </a>
             ))}
+            <Link className="text-[13px] text-muted-foreground transition-colors hover:text-foreground" to="/blog">Blog</Link>
           </nav>
           <div className="hidden items-center gap-3 sm:flex">
+            <Link className="text-sm text-muted-foreground hover:text-foreground lg:hidden" to="/blog">Blog</Link>
             {hasSession ? (
               <Button asChild className="text-muted-foreground" variant="ghost"><Link to="/account">Demo account</Link></Button>
             ) : (
@@ -152,6 +155,7 @@ function SiteHeader() {
                     {item.label}
                   </a>
                 ))}
+                <Link className="rounded-md px-3 py-3 text-sm text-foreground transition-colors hover:bg-accent" onClick={() => setMenuOpen(false)} to="/blog">Blog</Link>
                 <Button asChild className="mt-3" variant="outline"><Link to="/account" onClick={() => setMenuOpen(false)}>{hasSession ? "Demo account" : "Log in"}</Link></Button>
                 <Button asChild variant="viral"><Link to={dashboardRoute} onClick={() => setMenuOpen(false)}>Dashboard</Link></Button>
               </nav>
@@ -665,11 +669,37 @@ function FinalCta() {
   );
 }
 
+function CreatorGuidesSection() {
+  return (
+    <section aria-labelledby="creator-guides" className="border-t border-border bg-surface-deep px-5 py-14 sm:px-8 sm:py-20">
+      <div className="mx-auto max-w-7xl">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl" id="creator-guides">
+            Creator guides
+          </h2>
+          <Button asChild variant="outline"><Link to="/blog">Browse the blog</Link></Button>
+        </div>
+        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+          {blogPosts.slice(0, 3).map((post) => (
+            <article className="rounded-xl border border-border bg-card p-5" key={post.slug}>
+              <p className="text-sm font-semibold text-primary">{post.category}</p>
+              <h3 className="mt-3 text-lg font-bold leading-snug">
+                <Link className="hover:underline" params={{ slug: post.slug }} to="/blog/$slug">{post.title}</Link>
+              </h3>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{post.description}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function SiteFooter() {
   const footerColumns = [
     { title: "Product", links: [{ label: "Features", href: "#features" }, { label: "How it works", href: "#how-it-works" }, { label: "Pricing", href: "#pricing" }] },
     { title: "Use cases", links: [{ label: "Podcasters", href: "#use-cases" }, { label: "Creators", href: "#use-cases" }, { label: "Educators", href: "#use-cases" }] },
-    { title: "Explore", links: [{ label: "Made with ViralClip", href: "#made-with" }, { label: "Demo studio", href: "/studio" }, { label: "FAQs", href: "#faq" }] },
+    { title: "Explore", links: [{ label: "Creator blog", href: "/blog" }, { label: "Made with ViralClip", href: "#made-with" }, { label: "Demo studio", href: "/studio" }, { label: "FAQs", href: "#faq" }] },
   ];
 
   return (
@@ -692,7 +722,11 @@ function SiteFooter() {
             <div key={column.title}>
               <h3 className="text-xs font-semibold text-foreground">{column.title}</h3>
               <ul className="mt-4 space-y-3">
-                {column.links.map((item) => <li key={item.label}>{item.href.startsWith("/") ? <Link className="text-xs text-muted-foreground transition-colors hover:text-foreground" to="/studio">{item.label}</Link> : <a className="text-xs text-muted-foreground transition-colors hover:text-foreground" href={item.href}>{item.label}</a>}</li>)}
+                {column.links.map((item) => (
+                  <li key={item.label}>
+                    <a className="text-xs text-muted-foreground transition-colors hover:text-foreground" href={item.href}>{item.label}</a>
+                  </li>
+                ))}
               </ul>
             </div>
           ))}
@@ -719,6 +753,7 @@ export function ViralClipSite() {
         <WorkflowSection />
         <EditorSection />
         <UseCasesSection />
+        <CreatorGuidesSection />
         <PricingSection />
         <StoriesPlaceholder />
         <FaqSection />

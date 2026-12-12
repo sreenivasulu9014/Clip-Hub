@@ -34,6 +34,12 @@ Without those settings, the buttons explain what is missing and the local demo a
 
 Run `npm run dev` to preview the marketing site and sample dashboard. Run `npm run studio` to enable the local clipping workbench. Keep the single-user Python service on loopback.
 
+## Blog and search setup
+
+The guides live at `/blog`, with individual posts defined in `src/lib/blog-posts.ts`. The site generates `/sitemap.xml` and `/robots.txt` from its public pages. The account and dashboard pages carry a `noindex` directive.
+
+Set `VITE_SITE_URL` to the public HTTPS origin before building for production. This gives canonical links, share images, structured data, and the sitemap the same domain. After deployment, submit the public `/sitemap.xml` URL in Google Search Console.
+
 ## Verify changes
 
 ```powershell
