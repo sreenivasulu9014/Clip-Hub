@@ -101,11 +101,15 @@ async def serve_workbench():
 
 @app.get("/api/health")
 async def health_check():
-    return {
+    status = {
         "status": "healthy",
         "app": "ViralClip AI Studio",
         "version": "1.0.0"
     }
+    if HOSTED_STUDIO:
+        _, _, secret = hosted_settings()
+        status["workbench_auth"] = "configured" if secret else "setup_required"
+    return status
 
 if __name__ == "__main__":
     import uvicorn

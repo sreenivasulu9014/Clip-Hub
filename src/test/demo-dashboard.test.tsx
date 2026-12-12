@@ -1,6 +1,6 @@
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ViralClipAccount } from "@/components/viralclip/viralclip-account";
 import { ViralClipSite } from "@/components/viralclip/viralclip-site";
@@ -26,6 +26,18 @@ function openPage(path: string) {
 
 describe("ViralClip demo dashboard", () => {
   beforeEach(() => setDemoSession(false));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("routes hosted new projects toward real clip creation", async () => {
+    vi.stubEnv("VITE_VIRALCLIP_HOSTED", "1");
+    openPage("/studio");
+    expect(await screen.findByRole("link", { name: "Sign in to create clips" })).toHaveAttribute("href", "/account");
+    const sections = screen.getByRole("navigation", { name: "Studio sections" });
+    fireEvent.click(within(sections).getByRole("button", { name: "New project" }));
+    expect(screen.getByRole("heading", { name: "Create clips from a video" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in to create clips" })).toHaveAttribute("href", "/account");
+    expect(screen.queryByRole("button", { name: /Continue to preview/ })).toBeNull();
+  });
 
   it("starts a demo session directly from the homepage", async () => {
     const router = openPage("/");

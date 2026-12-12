@@ -23,13 +23,11 @@ def _https_origin(value: str) -> str:
     return f"{url.scheme}://{url.netloc}"
 
 
-def hosted_settings() -> tuple[str, str, bytes]:
+def hosted_settings() -> tuple[str, str, bytes | None]:
     website = _https_origin(os.getenv("VIRALCLIP_WEB_ORIGIN", ""))
     render = _https_origin(os.getenv("VIRALCLIP_RENDER_ORIGIN") or os.getenv("RENDER_EXTERNAL_URL", ""))
     secret = os.getenv("VIRALCLIP_HANDOFF_SECRET", "").encode()
-    if len(secret) < 32:
-        raise RuntimeError("Set VIRALCLIP_HANDOFF_SECRET to a shared random secret at least 32 bytes long.")
-    return website, render, secret
+    return website, render, secret if len(secret) >= 32 else None
 
 
 def sign_token(secret: bytes, purpose: str, expires: int, nonce: str) -> str:
@@ -80,12 +78,16 @@ async def protect_hosted(request: Request, call_next):
     website, render, secret = hosted_settings()
     path, method = request.url.path, request.method
     if path == "/api/health" and method == "GET":
-        return await call_next(request)
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        return response
     if request.headers.get("host", "").lower() != urlsplit(render).netloc.lower():
         return JSONResponse({"detail": "Use the hosted Studio URL."}, status_code=400)
     if path == "/studio" and method == "GET":
         return RedirectResponse(f"{website}/studio")
-    if path == "/auth/enter" and method == "POST":
+    if secret is None:
+        response = JSONResponse({"detail": "The hosted workbench access setup is incomplete."}, status_code=503)
+    elif path == "/auth/enter" and method == "POST":
         response = await accept_handoff(request, website, secret)
     elif not read_token(request.cookies.get(COOKIE, ""), secret, "session-v1", SESSION_TTL, int(time.time())):
         if method == "GET" and path in {"/", "/workbench", "/workbench/"}:

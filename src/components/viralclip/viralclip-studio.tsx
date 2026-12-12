@@ -40,12 +40,47 @@ const sidebarItems = [
   { label: "Billing", icon: CreditCard },
 ] as const;
 
-function DemoBanner() {
+function DemoBanner({ hostedWorkbench }: { hostedWorkbench: boolean }) {
   return (
     <div className="flex items-start gap-3 border-b border-primary/20 bg-primary/5 px-4 py-3 text-xs text-muted-foreground sm:px-7">
       <Sparkles aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-      <p className="leading-5"><span className="font-semibold text-foreground">Demo workspace.</span> Video processing, exports, and billing require connected services.</p>
+      <p className="leading-5"><span className="font-semibold text-foreground">Demo workspace.</span> {hostedWorkbench
+        ? "Use the clipping workbench to process videos and download clips."
+        : "Video processing, exports, and billing require connected services."}</p>
     </div>
+  );
+}
+
+function WorkbenchLink({ signedIn, className }: { signedIn: boolean; className?: string }) {
+  return (
+    <Button asChild className={className} variant="viral">
+      {signedIn
+        ? <a href="/auth/workbench">Open clipping workbench</a>
+        : <Link to="/account">Sign in to create clips</Link>}
+    </Button>
+  );
+}
+
+function NewProject({ hostedWorkbench, signedIn }: { hostedWorkbench: boolean; signedIn: boolean }) {
+  return (
+    <section className="mx-auto w-full max-w-4xl px-5 py-7 sm:px-7 sm:py-10">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-primary">New project</p>
+      <h1 className="mt-3 font-display text-3xl font-semibold text-foreground">{hostedWorkbench ? "Create clips from a video" : "Start with a source video."}</h1>
+      {hostedWorkbench ? (
+        <>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            Paste a YouTube link or upload a video in the clipping workbench. Choose your captions and framing, then generate and download your clips.
+          </p>
+          {!signedIn && <p className="mt-2 text-sm text-muted-foreground">Use the workspace owner’s Google account to continue.</p>}
+          <WorkbenchLink className="mt-6" signedIn={signedIn} />
+        </>
+      ) : (
+        <>
+          <p className="mt-2 text-sm text-muted-foreground">Try a link or select a video file to see the preview states.</p>
+          <div className="mt-6"><UrlIntake buttonLabel="Continue to preview" id="new-project-video-url" /></div>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -144,15 +179,24 @@ function Sidebar({ active, onSelect }: { active: string; onSelect: (value: strin
   );
 }
 
-function DashboardHome({ onNavigate, welcome }: { onNavigate: (value: string) => void; welcome: string }) {
+function DashboardHome({ onNavigate, welcome, hostedWorkbench, signedIn }: {
+  onNavigate: (value: string) => void;
+  welcome: string;
+  hostedWorkbench: boolean;
+  signedIn: boolean;
+}) {
   return (
     <div className="mx-auto w-full max-w-7xl px-5 py-7 sm:px-7 sm:py-10">
       <div className="brand-panel grid gap-8 rounded-2xl border border-border p-5 sm:p-7 xl:grid-cols-[minmax(0,1.3fr)_minmax(260px,0.7fr)] xl:items-end">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-primary">{welcome}</p>
           <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight text-foreground sm:text-4xl">Creator <span className="gradient-text">dashboard</span></h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">Start with a video link or upload a file to explore the demo flow.</p>
-          <div className="mt-6"><UrlIntake buttonLabel="Create a preview" id="studio-video-url" /></div>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">{hostedWorkbench
+            ? "Open the clipping workbench to import a YouTube video or upload footage, generate Shorts, and download your clips."
+            : "Start with a video link or upload a file to explore the demo flow."}</p>
+          {hostedWorkbench
+            ? <WorkbenchLink className="mt-5" signedIn={signedIn} />
+            : <div className="mt-6"><UrlIntake buttonLabel="Create a preview" id="studio-video-url" /></div>}
         </div>
         <div className="rounded-lg border border-border bg-card p-5">
           <div className="flex items-center justify-between gap-3">
@@ -344,21 +388,12 @@ export function ViralClipStudio() {
         </div>
       </header>
       {signOutError && <p className="px-5 py-3 text-sm text-destructive" role="alert">{signOutError}</p>}
-      {hostedWorkbench && (
-        <section className="border-b border-border px-5 py-6 sm:px-8" aria-labelledby="hosted-workbench-title">
-          <h2 id="hosted-workbench-title" className="font-display text-xl font-bold">Hosted clipping workbench</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Use the workspace owner's Google account to upload footage and render clips.</p>
-          <Button asChild className="mt-4" variant="viral">
-            {google?.user ? <a href="/auth/workbench">Open clipping workbench</a> : <Link to="/account">Sign in with Google</Link>}
-          </Button>
-        </section>
-      )}
-      <DemoBanner />
+      <DemoBanner hostedWorkbench={hostedWorkbench} />
       <div className="grid min-h-[calc(100vh-118px)] lg:grid-cols-[220px_minmax(0,1fr)]">
         <Sidebar active={active} onSelect={setActive} />
         <main className="min-w-0">
-          {active === "Overview" && <DashboardHome onNavigate={setActive} welcome={name ? `Welcome, ${name}` : hasSession ? "Welcome, demo creator" : "Guest preview"} />}
-          {active === "New project" && <div className="mx-auto w-full max-w-4xl px-5 py-7 sm:px-7 sm:py-10"><p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-primary">New project</p><h1 className="mt-3 font-display text-3xl font-semibold text-foreground">Start with a source video.</h1><p className="mt-2 text-sm text-muted-foreground">Try a link or select a video file to see the preview states.</p><div className="mt-6"><UrlIntake buttonLabel="Continue to preview" id="new-project-video-url" /></div><div className="mt-8 rounded-lg border border-border bg-card p-5"><div className="flex items-start gap-3"><Upload aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" /><div><h2 className="text-xs font-semibold text-foreground">No files leave this page</h2><p className="mt-2 text-xs leading-5 text-muted-foreground">The upload control only displays the selected filename. No storage or video processing is connected.</p></div></div></div></div>}
+          {active === "Overview" && <DashboardHome hostedWorkbench={hostedWorkbench} onNavigate={setActive} signedIn={Boolean(google?.user)} welcome={name ? `Welcome, ${name}` : hasSession ? "Welcome, demo creator" : "Guest preview"} />}
+          {active === "New project" && <NewProject hostedWorkbench={hostedWorkbench} signedIn={Boolean(google?.user)} />}
           {active === "My projects" && <ProjectList onNavigate={setActive} />}
           {active === "Generated clips" && <GeneratedClips />}
           {active === "Brand kit" && <BrandKit />}
