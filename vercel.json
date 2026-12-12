@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "tanstack-start",
+  "installCommand": "bun install --frozen-lockfile",
+  "buildCommand": "VITE_VIRALCLIP_HOSTED=1 bun run build"
+}

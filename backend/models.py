@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime
 from sqlalchemy import Column, String, Integer, Float, Text, Boolean, DateTime, ForeignKey
+from sqlalchemy.dialects.mysql import LONGTEXT
 from backend.database import Base
 
 def gen_uuid():
@@ -19,8 +20,8 @@ class Video(Base):
     height = Column(Integer, default=1080)
     fps = Column(Float, default=30.0)
     status = Column(String(50), default="uploaded")  # uploaded, transcribing, analyzing, ready, error
-    transcript_json = Column(Text, nullable=True)     # list of segments & words
-    scenes_json = Column(Text, nullable=True)         # detected scene cuts
+    transcript_json = Column(Text().with_variant(LONGTEXT, "mysql"), nullable=True)
+    scenes_json = Column(Text().with_variant(LONGTEXT, "mysql"), nullable=True)
     error_message = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 

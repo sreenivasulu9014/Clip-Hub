@@ -4,7 +4,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
 from backend.database import init_db
-from backend.config import MUSIC_DIR, BASE_DIR
+from backend.config import MUSIC_DIR, BASE_DIR, HOSTED_STUDIO
+from backend.hosted_access import hosted_settings, protect_hosted
 from backend.services.audio_engine import audio_engine
 
 from backend.routers import (
@@ -22,6 +23,8 @@ from backend.routers import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if HOSTED_STUDIO:
+        hosted_settings()
     # Initialize DB tables & seed music
     await init_db()
     await videos.mark_interrupted_batches()
@@ -32,7 +35,10 @@ app = FastAPI(
     title="ViralClip AI Studio API",
     description="Free, Self-Hosted AI Video Clipping & YouTube Shorts Automation Platform",
     version="1.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
+    docs_url=None if HOSTED_STUDIO else "/docs",
+    redoc_url=None if HOSTED_STUDIO else "/redoc",
+    openapi_url=None if HOSTED_STUDIO else "/openapi.json",
 )
 
 LOCAL_WEB_ORIGINS = {
@@ -43,6 +49,8 @@ LOCAL_WEB_ORIGINS = {
 
 @app.middleware("http")
 async def require_local_request(request: Request, call_next):
+    if HOSTED_STUDIO:
+        return await protect_hosted(request, call_next)
     host = request.headers.get("host", "").partition(":")[0].lower()
     if host not in {"127.0.0.1", "localhost"}:
         return JSONResponse({"detail": "Use the local Studio URL."}, status_code=400)

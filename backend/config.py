@@ -5,19 +5,18 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 load_dotenv(BASE_DIR / ".env")
+HOSTED_STUDIO = os.getenv("VIRALCLIP_HOSTED") == "1" or os.getenv("RENDER") == "true"
 STORAGE_DIR = Path(os.getenv("VIRALCLIP_STORAGE_DIR", str(BASE_DIR / "storage"))).resolve()
 UPLOAD_DIR = STORAGE_DIR / "uploads"
 CLIP_DIR = STORAGE_DIR / "clips"
 THUMBNAIL_DIR = STORAGE_DIR / "thumbnails"
 TEMP_DIR = STORAGE_DIR / "temp"
 ASSETS_DIR = BASE_DIR / "backend" / "assets"
-MUSIC_DIR = ASSETS_DIR / "music"
+MUSIC_DIR = (STORAGE_DIR if HOSTED_STUDIO else ASSETS_DIR) / "music"
 TEMPLATES_DIR = ASSETS_DIR / "templates"
 
 for d in [STORAGE_DIR, UPLOAD_DIR, CLIP_DIR, THUMBNAIL_DIR, TEMP_DIR, ASSETS_DIR, MUSIC_DIR, TEMPLATES_DIR]:
     d.mkdir(parents=True, exist_ok=True)
-
-DATABASE_URL = f"sqlite+aiosqlite:///{STORAGE_DIR / 'viralclip.db'}"
 
 FFMPEG_PATH = os.getenv("FFMPEG_PATH", "ffmpeg")
 FFPROBE_PATH = os.getenv("FFPROBE_PATH", "ffprobe")

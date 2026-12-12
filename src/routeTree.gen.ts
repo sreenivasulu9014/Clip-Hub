@@ -14,6 +14,7 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StudioRouteImport } from './routes/studio'
+import { Route as AuthWorkbenchRouteImport } from './routes/auth.workbench'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as AuthGoogleCallbackRouteImport } from './routes/auth.google.callback'
@@ -43,6 +44,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const StudioRoute = StudioRouteImport.update({
   id: '/studio',
   path: '/studio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthWorkbenchRoute = AuthWorkbenchRouteImport.update({
+  id: '/auth/workbench',
+  path: '/auth/workbench',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/studio': typeof StudioRoute
+  '/auth/workbench': typeof AuthWorkbenchRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/': typeof BlogIndexRoute
   '/auth/google/callback': typeof AuthGoogleCallbackRoute
@@ -89,6 +96,7 @@ export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/studio': typeof StudioRoute
+  '/auth/workbench': typeof AuthWorkbenchRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog': typeof BlogIndexRoute
   '/auth/google/callback': typeof AuthGoogleCallbackRoute
@@ -102,6 +110,7 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/studio': typeof StudioRoute
+  '/auth/workbench': typeof AuthWorkbenchRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/': typeof BlogIndexRoute
   '/auth/google/callback': typeof AuthGoogleCallbackRoute
@@ -116,6 +125,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/studio'
+    | '/auth/workbench'
     | '/blog/$slug'
     | '/blog/'
     | '/auth/google/callback'
@@ -128,6 +138,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/studio'
+    | '/auth/workbench'
     | '/blog/$slug'
     | '/blog'
     | '/auth/google/callback'
@@ -140,6 +151,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/studio'
+    | '/auth/workbench'
     | '/blog/$slug'
     | '/blog/'
     | '/auth/google/callback'
@@ -153,6 +165,7 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StudioRoute: typeof StudioRoute
+  AuthWorkbenchRoute: typeof AuthWorkbenchRoute
   BlogSlugRoute: typeof BlogSlugRoute
   BlogIndexRoute: typeof BlogIndexRoute
   AuthGoogleCallbackRoute: typeof AuthGoogleCallbackRoute
@@ -195,6 +208,13 @@ declare module '@tanstack/react-router' {
       path: '/studio'
       fullPath: '/studio'
       preLoaderRoute: typeof StudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/workbench': {
+      id: '/auth/workbench'
+      path: '/auth/workbench'
+      fullPath: '/auth/workbench'
+      preLoaderRoute: typeof AuthWorkbenchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/blog/': {
@@ -241,6 +261,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StudioRoute: StudioRoute,
+  AuthWorkbenchRoute: AuthWorkbenchRoute,
   BlogSlugRoute: BlogSlugRoute,
   BlogIndexRoute: BlogIndexRoute,
   AuthGoogleCallbackRoute: AuthGoogleCallbackRoute,

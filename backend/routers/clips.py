@@ -13,6 +13,7 @@ from starlette.concurrency import run_in_threadpool
 from PIL import Image, UnidentifiedImageError
 from backend.database import get_db
 from backend.models import Video, Clip, Job
+from backend.services.clip_cleanup import delete_clip_records, remove_media_files
 from backend.schemas import ClipGenerateRequest, ClipLayout, ClipPostDetails, ClipResponse, ClipUpdateRequest
 from backend.config import CLIP_DIR, STORAGE_DIR
 from backend.services.audio_engine import track_path
@@ -477,12 +478,7 @@ async def delete_clip(clip_id: str, db: AsyncSession = Depends(get_db)):
     clip = res.scalars().first()
     if not clip:
         raise HTTPException(status_code=404, detail="Clip not found")
-    for p in [clip.clip_path, clip.thumbnail_path]:
-        if p and os.path.exists(p):
-            try:
-                os.remove(p)
-            except Exception:
-                pass
-    await db.delete(clip)
+    paths = await delete_clip_records(db, [clip])
     await db.commit()
+    remove_media_files(paths)
     return {"status": "deleted", "id": clip_id}

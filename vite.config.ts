@@ -13,6 +13,7 @@ const localStudio = process.env["VIRALCLIP_LOCAL"] === "1";
 const backend = "http://127.0.0.1:8010";
 
 export default defineConfig({
+  ...(process.env["VERCEL"] === "1" ? { nitro: { preset: "vercel" } } : {}),
   vite: localStudio
     ? {
         server: {

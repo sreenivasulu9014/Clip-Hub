@@ -1,0 +1,14 @@
+.git
+.env*
+.runtime
+.venv
+.output
+.vercel
+.wrangler
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/dist
+storage
+backend/assets
+client_secrets.json

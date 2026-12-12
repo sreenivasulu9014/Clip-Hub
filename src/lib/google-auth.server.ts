@@ -136,11 +136,16 @@ export async function finishGoogleSignIn(request: Request) {
   }
 }
 
-export async function getGoogleSignIn(request: Request) {
+export async function getSignedInGoogleUser(request: Request) {
   const config = googleConfig(request);
-  const user = config && getCookie(config.login.name)
+  return config && getCookie(config.login.name)
     ? (await getSession<{ user: GoogleProfile }>(config.login)).data.user ?? null
     : null;
+}
+
+export async function getGoogleSignIn(request: Request) {
+  const config = googleConfig(request);
+  const user = config ? await getSignedInGoogleUser(request) : null;
   return Response.json({ enabled: Boolean(config), user }, { headers: privateHeaders });
 }
 

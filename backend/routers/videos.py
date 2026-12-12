@@ -21,6 +21,7 @@ from sqlalchemy import select, desc, update
 from starlette.concurrency import run_in_threadpool
 from backend.database import async_session, get_db
 from backend.models import Clip, Job, Video
+from backend.services.clip_cleanup import delete_clip_records, remove_media_files
 from backend.schemas import ClipGenerateRequest, ClipLayout, VideoResponse
 from backend.config import UPLOAD_DIR, FFMPEG_PATH
 from backend.services.video_engine import video_engine
@@ -567,11 +568,10 @@ async def delete_video(video_id: str, db: AsyncSession = Depends(get_db)):
     video = res.scalars().first()
     if not video:
         raise HTTPException(status_code=404, detail="Video not found")
-    if os.path.exists(video.file_path):
-        try:
-            os.remove(video.file_path)
-        except Exception:
-            pass
+    clips = (await db.scalars(select(Clip).where(Clip.video_id == video_id))).all()
+    paths = await delete_clip_records(db, list(clips))
+    paths.append(video.file_path)
     await db.delete(video)
     await db.commit()
+    remove_media_files(paths)
     return {"status": "deleted", "id": video_id}

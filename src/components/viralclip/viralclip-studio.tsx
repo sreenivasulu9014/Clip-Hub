@@ -328,6 +328,8 @@ export function ViralClipStudio() {
     return <LocalStudioDashboard hasSession={hasSession || Boolean(name)} name={name} onSignOut={signOut} signOutError={signOutError} />;
   }
 
+  const hostedWorkbench = import.meta.env["VITE_VIRALCLIP_HOSTED"] === "1";
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="flex h-[68px] items-center justify-between gap-4 border-b border-border px-5 sm:px-7">
@@ -342,6 +344,15 @@ export function ViralClipStudio() {
         </div>
       </header>
       {signOutError && <p className="px-5 py-3 text-sm text-destructive" role="alert">{signOutError}</p>}
+      {hostedWorkbench && (
+        <section className="border-b border-border px-5 py-6 sm:px-8" aria-labelledby="hosted-workbench-title">
+          <h2 id="hosted-workbench-title" className="font-display text-xl font-bold">Hosted clipping workbench</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Use the workspace owner's Google account to upload footage and render clips.</p>
+          <Button asChild className="mt-4" variant="viral">
+            {google?.user ? <a href="/auth/workbench">Open clipping workbench</a> : <Link to="/account">Sign in with Google</Link>}
+          </Button>
+        </section>
+      )}
       <DemoBanner />
       <div className="grid min-h-[calc(100vh-118px)] lg:grid-cols-[220px_minmax(0,1fr)]">
         <Sidebar active={active} onSelect={setActive} />
