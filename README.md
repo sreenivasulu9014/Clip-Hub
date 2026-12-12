@@ -26,9 +26,14 @@ Open [the website](http://127.0.0.1:5173/), choose **Dashboard**, enter the demo
 
 ## Hosted Google and GitHub sign-in
 
-The account page includes real Google and GitHub OAuth through Supabase Auth when the two public client settings are present. Copy `.env.example` to `.env.local`, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, enable Google and GitHub under Supabase **Authentication → Providers**, and add `http://127.0.0.1:5173/account` and, if applicable, the production `/account` URL to the Supabase redirect allow-list. The anon key is intended for browser use; never put a provider client secret in the frontend or commit it to Git.
+The account page uses Supabase Auth with a code exchange (PKCE) for Google and GitHub sign-in.
 
-Without those settings, the buttons explain what is missing and the local demo account remains available. The hosted session is kept in `sessionStorage` for this browser tab and is cleared on sign out.
+1. In Supabase **Authentication → Providers**, enable Google. Copy the callback URI displayed there, typically `https://<project-ref>.supabase.co/auth/v1/callback`.
+2. In Google Auth Platform, create a dedicated **Web application** client for ViralClip. Add that exact Supabase callback under **Authorized redirect URIs**. Add the client ID and secret in the Supabase Google provider settings. If the Google OAuth app is in testing, add your sign-in account to its test users.
+3. In Supabase **Authentication → URL Configuration**, add `http://127.0.0.1:5173/account` and your production `/account` URL to the redirect allow-list.
+4. Copy `.env.example` to `.env.local`, set `VITE_SUPABASE_URL` to your project URL and `VITE_SUPABASE_ANON_KEY` to the Supabase publishable key or legacy anon key, and restart the website. Store provider secrets only in Supabase.
+
+To enable GitHub, configure its provider separately in the same Supabase project. OAuth returns to the originating tab to finish sign-in. Without a configured project, the homepage’s **Try the demo workspace** button opens a local demo session directly.
 
 ## Website-only mode
 

@@ -89,6 +89,7 @@ export function Dashboard({ active, onNavigate, onEditClip, onPostDetails, onSel
   const [url, setUrl] = useState('');
   const [linkJob, setLinkJob] = useState(initialYouTubeJob);
   const [setup, setSetup] = useState<Setup>(() => linkJob ? 'source' : 'look');
+  const [furthestStep, setFurthestStep] = useState(() => linkJob ? setupSteps.length - 1 : 0);
   const [windowSize, setWindowSize] = useState(180);
   const [startAt, setStartAt] = useState('0:00');
   const [fileWindowSize, setFileWindowSize] = useState(0);
@@ -98,13 +99,13 @@ export function Dashboard({ active, onNavigate, onEditClip, onPostDetails, onSel
   const [dragging, setDragging] = useState(false);
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [videoId, setVideoId] = useState('');
-  const [length, setLength] = useState(30);
+  const [length, setLength] = useState(() => linkJob ? 30 : 0);
   const [count, setCount] = useState(3);
-  const [captions, setCaptions] = useState('studio');
+  const [captions, setCaptions] = useState(() => linkJob ? 'studio' : '');
   const [highlightMode, setHighlightMode] = useState<'video' | 'song' | 'gaming'>('video');
   const songMode = highlightMode === 'song';
   const [language, setLanguage] = useState<'' | 'te'>('');
-  const [cropMode, setCropMode] = useState('smart_crop');
+  const [cropMode, setCropMode] = useState(() => linkJob ? 'smart_crop' : '');
   const [layout, setLayout] = useState(defaultLayout);
   const [previewTime, setPreviewTime] = useState(0);
   const [clips, setClips] = useState<ClipItem[]>([]);
@@ -123,6 +124,10 @@ export function Dashboard({ active, onNavigate, onEditClip, onPostDetails, onSel
     if (!songRequest) return;
     setHighlightMode('song');
     setMode('file');
+    setCaptions(previous => previous || 'studio');
+    setCropMode(previous => previous || 'smart_crop');
+    setLength(previous => previous || 30);
+    setFurthestStep(setupSteps.length - 1);
     setSetup('source');
   }, [songRequest]);
 
@@ -224,9 +229,15 @@ export function Dashboard({ active, onNavigate, onEditClip, onPostDetails, onSel
     setStage(null);
   }, [stage, linkJob, batch, batchClips, rendered]);
 
+  const ready = Boolean(captions && cropMode && length && (
+    (mode === 'link' && url.trim() && rights) ||
+    (mode === 'file' && file) ||
+    (mode === 'library' && videos.some(video => video.id === videoId))
+  ));
+
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy || setup !== 'source') return;
+    if (busy || setup !== 'source' || !ready) return;
     const existing = videos.find(video => video.id === videoId);
     if ((mode === 'link' && (!url.trim() || !rights)) || (mode === 'file' && !file) ||
         (mode === 'library' && !existing)) return;
@@ -317,10 +328,20 @@ export function Dashboard({ active, onNavigate, onEditClip, onPostDetails, onSel
   const topClip = batch ? visibleClips.find(clip => clip.status === 'ready') : undefined;
   const audioPreview = mode === 'file' && file && audioFilePattern.test(file.name);
   const batchSource = batch && videos.find(item => item.id === batch.source.id);
-  const shape = shapes.find(item => item.id === cropMode);
-  const ready = Boolean((mode === 'link' && url.trim()) || (mode === 'file' && file) ||
-    (mode === 'library' && videos.some(video => video.id === videoId)));
+  const previewCrop = cropMode || 'smart_crop';
+  const shape = shapes.find(item => item.id === previewCrop);
   const stepIndex = setupSteps.findIndex(step => step.id === setup);
+  const requiredChoice = setup === 'look' && !captions ? 'Choose a caption style to continue.'
+    : setup === 'shape' && !cropMode ? 'Choose a video shape to continue.'
+    : setup === 'length' && !length ? 'Choose a clip length to continue.'
+    : '';
+
+  function advanceSetup() {
+    const nextIndex = stepIndex + 1;
+    if (requiredChoice || busy || nextIndex >= setupSteps.length) return;
+    setFurthestStep(previous => Math.max(previous, nextIndex));
+    setSetup(setupSteps[nextIndex].id);
+  }
 
   return (
     <div className="workbench">
@@ -331,7 +352,7 @@ export function Dashboard({ active, onNavigate, onEditClip, onPostDetails, onSel
           <p className="workbench-lead">Turn songs, interviews, and footage into captioned vertical clips on your computer.</p>
           <form className="workbench-form" aria-label="Start a clipping batch" onSubmit={submit}>
             <div className="setup-steps" aria-label="Clip setup">
-              {setupSteps.map(({id, label}) => <button key={id} type="button" disabled={busy}
+              {setupSteps.map(({id, label}, index) => <button key={id} type="button" disabled={busy || index > furthestStep}
                 aria-current={setup === id ? 'step' : undefined} onClick={() => setSetup(id)}>{label}</button>)}
             </div>
 
@@ -425,6 +446,7 @@ export function Dashboard({ active, onNavigate, onEditClip, onPostDetails, onSel
 
             {setup === 'length' && <div className="batch-options setup-length">
               <label>Clip length<select value={length} disabled={busy} onChange={event => setLength(+event.target.value)}>
+                <option disabled value={0}>Choose a length</option>
                 {[15, 30, 45, 60].map(value => <option key={value} value={value}>{value} sec</option>)}
               </select></label>
               <label>Up to<select value={count} disabled={busy} onChange={event => setCount(+event.target.value)}>
@@ -432,9 +454,10 @@ export function Dashboard({ active, onNavigate, onEditClip, onPostDetails, onSel
               </select></label>
               <p className="setup-hint">The studio may find fewer clips in a short source.</p>
             </div>}
+            {requiredChoice && <p className="setup-hint">{requiredChoice}</p>}
             <div className="workbench-actions">
               {setup !== 'source' && <button type="button" className="workbench-primary"
-                onClick={() => setSetup(setupSteps[stepIndex + 1].id)}>Continue</button>}
+                disabled={busy || Boolean(requiredChoice)} onClick={advanceSetup}>Continue</button>}
               {setup === 'source' && <button type="submit" className="workbench-primary" disabled={!ready || busy}>
                 <IconScissors />{busy ? 'Batch in progress' : 'Generate clips'}
               </button>}
@@ -458,11 +481,11 @@ export function Dashboard({ active, onNavigate, onEditClip, onPostDetails, onSel
             <span><IconVideo /> {audioPreview ? 'Song waveform' : shape?.title || 'Video'} preview</span><span>9:16</span>
           </div>
           <div className="preview-stage">
-            <div className={'preview-frame ' + (audioPreview ? 'song-preview' : 'shape-' + cropMode)}>
+            <div className={'preview-frame ' + (audioPreview ? 'song-preview' : 'shape-' + previewCrop)}>
               {audioPreview ? <div className="song-preview-wave" aria-hidden="true">
                 {waveform.slice(0, 50).map((height, i) => <span key={i} style={{ height: height * 2 + '%' }} />)}
               </div> : <img className="frame-source" src={previewImage} alt="Example podcast creator speaking into a microphone" />}
-              <LayoutPreview layout={layout} captions={captions} time={setup === 'layout' ? previewTime : 0} />
+              <LayoutPreview layout={layout} captions={captions || 'studio'} time={setup === 'layout' ? previewTime : 0} />
             </div>
           </div>
           {setup === 'layout' && <label className="preview-scrub">

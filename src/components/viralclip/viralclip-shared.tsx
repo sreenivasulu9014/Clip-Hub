@@ -20,6 +20,7 @@ import podcastHost from "@/assets/viralclip-podcast-host.jpg";
 import founderInterview from "@/assets/viralclip-founder-interview.jpg";
 import gamingCreator from "@/assets/viralclip-gaming-creator.jpg";
 import fitnessCoach from "@/assets/viralclip-fitness-coach.jpg";
+import musicCreator from "@/assets/viralclip-music-creator.webp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isValidVideoUrl } from "@/lib/video-url";
@@ -28,34 +29,47 @@ export const demoClips = [
   {
     title: "The question that changed everything",
     category: "Podcast",
-    time: "00:42",
+    time: "00:05",
     score: "92",
     image: podcastHost,
+    video: "/demos/podcast.mp4",
     caption: "THE MOMENT IT ALL CLICKED",
   },
   {
     title: "Why the best ideas sound too simple",
     category: "Interview",
-    time: "00:36",
+    time: "00:05",
     score: "88",
     image: founderInterview,
+    video: "/demos/interview.mp4",
     caption: "MAKE IT SIMPLE. MAKE IT MATTER.",
   },
   {
     title: "The clutch play nobody expected",
     category: "Gaming",
-    time: "00:29",
+    time: "00:05",
     score: "95",
     image: gamingCreator,
+    video: "/demos/gaming.mp4",
     caption: "WAIT FOR THE LAST SECOND",
   },
   {
     title: "One cue that changes your form",
     category: "Education",
-    time: "00:31",
+    time: "00:05",
     score: "86",
     image: fitnessCoach,
+    video: "/demos/education.mp4",
     caption: "TRY THIS ON YOUR NEXT SET",
+  },
+  {
+    title: "Telugu lyric framing",
+    category: "Music",
+    time: "00:05",
+    score: "90",
+    image: musicCreator,
+    video: "/demos/music.mp4",
+    caption: "కొత్త పాట",
   },
 ] as const;
 

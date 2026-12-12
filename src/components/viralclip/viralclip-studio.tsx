@@ -304,7 +304,7 @@ export function ViralClipStudio() {
   }
 
   if (import.meta.env["VITE_VIRALCLIP_LOCAL"] === "1") {
-    return <LocalStudioDashboard hasSession={hasSession} onSignOut={signOut} />;
+    return <LocalStudioDashboard hasSession={hasSession || Boolean(hostedSession)} onSignOut={signOut} />;
   }
 
   return (
@@ -338,4 +338,3 @@ export function ViralClipStudio() {
     </div>
   );
 }
-

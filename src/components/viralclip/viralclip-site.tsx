@@ -19,7 +19,6 @@ import {
   Menu,
   Mic,
   Music2,
-  Play,
   Scissors,
   Sparkles,
   Target,
@@ -45,8 +44,10 @@ import {
 } from "@/components/ui/sheet";
 import { getPlanPrice, proposedPlans, type BillingCadence } from "@/lib/viralclip-pricing";
 import { blogPosts } from "@/lib/blog-posts";
-import { useDemoSession } from "@/lib/viralclip-demo-session";
+import { setDemoSession, useDemoSession } from "@/lib/viralclip-demo-session";
+import { useHostedAuth } from "@/lib/viralclip-auth";
 import { BrandMark, demoClips, EditorPreview, UrlIntake } from "./viralclip-shared";
+import { ClipVideoCard } from "./viralclip-video";
 
 const navigation = [
   { label: "Product", href: "#features" },
@@ -100,7 +101,8 @@ const useCases = [
 function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const hasSession = useDemoSession();
-  const dashboardRoute = hasSession ? "/studio" : "/account";
+  const hostedSession = useHostedAuth();
+  const dashboardRoute = hasSession || hostedSession ? "/studio" : "/account";
 
   return (
     <>
@@ -126,8 +128,8 @@ function SiteHeader() {
           </nav>
           <div className="hidden items-center gap-3 sm:flex">
             <Link className="text-sm text-muted-foreground hover:text-foreground lg:hidden" to="/blog">Blog</Link>
-            {hasSession ? (
-              <Button asChild className="text-muted-foreground" variant="ghost"><Link to="/account">Demo account</Link></Button>
+            {hasSession || hostedSession ? (
+              <Button asChild className="text-muted-foreground" variant="ghost"><Link to="/account">{hostedSession ? "Account" : "Demo account"}</Link></Button>
             ) : (
               <Button asChild className="text-muted-foreground" variant="ghost"><Link to="/account">Log in</Link></Button>
             )}
@@ -156,7 +158,7 @@ function SiteHeader() {
                   </a>
                 ))}
                 <Link className="rounded-md px-3 py-3 text-sm text-foreground transition-colors hover:bg-accent" onClick={() => setMenuOpen(false)} to="/blog">Blog</Link>
-                <Button asChild className="mt-3" variant="outline"><Link to="/account" onClick={() => setMenuOpen(false)}>{hasSession ? "Demo account" : "Log in"}</Link></Button>
+                <Button asChild className="mt-3" variant="outline"><Link to="/account" onClick={() => setMenuOpen(false)}>{hostedSession ? "Account" : hasSession ? "Demo account" : "Log in"}</Link></Button>
                 <Button asChild variant="viral"><Link to={dashboardRoute} onClick={() => setMenuOpen(false)}>Dashboard</Link></Button>
               </nav>
             </SheetContent>
@@ -289,7 +291,7 @@ function DestinationStrip() {
 
 function MadeWithSection() {
   const [activeFilter, setActiveFilter] = useState("All clips");
-  const filters = ["All clips", "Podcasts", "Interviews", "Gaming", "Education"];
+  const filters = ["All clips", "Podcasts", "Interviews", "Gaming", "Education", "Music"];
   const filteredClips = demoClips.filter((clip) => activeFilter === "All clips" || clip.category.toLowerCase() === activeFilter.toLowerCase().replace(/s$/, ""));
   const visibleClips = filteredClips.length > 0 ? filteredClips : demoClips;
 
@@ -315,27 +317,9 @@ function MadeWithSection() {
           ))}
         </div>
         <div className="mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-5 [scrollbar-width:thin]">
-          {visibleClips.map((clip) => (
-            <article className="group relative aspect-[9/16] w-[205px] shrink-0 snap-start overflow-hidden rounded-lg border border-border bg-card sm:w-[245px]" key={clip.title}>
-              <img alt={`${clip.category} sample clip`} className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" height={1536} loading="lazy" src={clip.image} width={1024} />
-              <div className="absolute inset-0 bg-gradient-to-t from-background via-background/10 to-background/20" />
-              <div className="absolute left-3 right-3 top-3 flex items-center justify-between gap-2">
-                <span className="rounded-sm border border-border bg-background/70 px-2 py-1 text-[9px] uppercase text-foreground">{clip.category}</span>
-                <Button aria-label={`Preview ${clip.title}`} className="h-8 w-8 rounded-full border-border bg-background/70" size="icon" variant="outline">
-                  <Play aria-hidden="true" className="size-3.5 fill-current" />
-                </Button>
-              </div>
-              <div className="absolute inset-x-3 bottom-3">
-                <span className="mb-2 inline-flex max-w-full items-center rounded-sm bg-viral-orange px-2 py-1 text-center text-[10px] font-extrabold leading-tight text-primary-foreground">{clip.caption}</span>
-                <p className="line-clamp-2 text-sm font-semibold text-foreground">{clip.title}</p>
-                <div className="mt-2 flex items-center justify-between text-[10px] text-muted-foreground">
-                  <span>{clip.time}</span><span>Estimated score {clip.score}</span>
-                </div>
-              </div>
-            </article>
-          ))}
+          {visibleClips.map((clip) => <ClipVideoCard clip={clip} key={clip.title} />)}
         </div>
-        <p className="mt-1 text-[10px] text-muted-foreground">All people and clips are illustrative demo content. Scores are estimates, not performance promises.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Five silent motion previews show framing and caption placement.</p>
       </div>
     </section>
   );
@@ -506,12 +490,17 @@ const workflowSteps = [
 ] as const;
 
 function WorkflowSection() {
+  const hostedSession = useHostedAuth();
   return (
     <section className="border-y border-border bg-surface-deep/50 py-20 sm:py-28" id="how-it-works">
       <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
         <div className="mb-12 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionHeading eyebrow="A shorter path to short-form" title="From long video to ready-to-share." description="Four clear steps. You stay in control of the final cut." />
-          <Button asChild className="w-fit gap-2" variant="viral"><Link to="/studio">Try the demo workspace <ArrowRight aria-hidden="true" className="size-4" /></Link></Button>
+          <Button asChild className="w-fit" variant="viral">
+            <Link onClick={() => { if (!hostedSession) setDemoSession(true); }} to="/studio">
+              {hostedSession ? "Open dashboard" : "Try the demo workspace"}
+            </Link>
+          </Button>
         </div>
         <div className="relative grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0">
           <div aria-hidden="true" className="absolute left-[10%] right-[10%] top-6 hidden h-px bg-border lg:block" />

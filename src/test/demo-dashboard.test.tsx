@@ -27,6 +27,13 @@ function openPage(path: string) {
 describe("ViralClip demo dashboard", () => {
   beforeEach(() => setDemoSession(false));
 
+  it("starts a demo session directly from the homepage", async () => {
+    const router = openPage("/");
+    fireEvent.click(await screen.findByRole("link", { name: "Try the demo workspace" }));
+    expect(await screen.findByText("Welcome, demo creator")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/studio");
+  });
+
   it("opens the dashboard after demo sign-in and ends the session on sign-out", async () => {
     const router = openPage("/");
     const [dashboardLink] = await screen.findAllByRole("link", { name: "Dashboard" });
@@ -62,4 +69,3 @@ describe("ViralClip demo dashboard", () => {
     expect(await screen.findByRole("heading", { name: "Creator dashboard" })).toBeInTheDocument();
   });
 });
-

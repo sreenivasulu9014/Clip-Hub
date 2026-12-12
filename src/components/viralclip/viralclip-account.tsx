@@ -21,7 +21,12 @@ export function ViralClipAccount() {
   useEffect(() => {
     let cancelled = false;
     void completeHostedAuth().then((session) => {
-      if (!cancelled && session) void navigate({ to: "/studio" });
+      if (!cancelled && session) {
+        setDemoSession(false);
+        void navigate({ to: "/studio", replace: true });
+      }
+    }).catch(() => {
+      if (!cancelled) setAuthMessage("Sign-in could not be completed. Start again from this tab.");
     });
     return () => { cancelled = true; };
   }, [navigate]);
@@ -40,14 +45,19 @@ export function ViralClipAccount() {
     }
   }
 
-  function signIn(provider: "google" | "github") {
+  async function signIn(provider: "google" | "github") {
     setAuthMessage("");
     if (!hasHostedAuth()) {
-      setAuthMessage("Hosted sign-in is not configured yet. Add the Supabase URL and anon key to .env.local, or use the demo account below.");
+      setAuthMessage("Google and GitHub sign-in need a configured Supabase project. You can open the demo dashboard below.");
       return;
     }
     setAuthLoading(true);
-    startHostedAuth(provider);
+    try {
+      await startHostedAuth(provider);
+    } catch {
+      setAuthMessage("Could not start sign-in. Check the Supabase project settings and allow browser session storage.");
+      setAuthLoading(false);
+    }
   }
 
   function signOut() {
@@ -64,7 +74,7 @@ export function ViralClipAccount() {
           <section className="p-6 sm:p-9" aria-labelledby="account-title">
             <h1 id="account-title" className="font-display text-4xl font-extrabold tracking-tight text-foreground">Sign in to <span className="gradient-text">ViralClip</span></h1>
             <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-              Use your Google or GitHub account for a real hosted session, or enter the local demo workspace.
+              Continue with Google or GitHub, or open the demo dashboard in this tab.
             </p>
             {hostedSession ? (
               <div className="mt-6 space-y-4">
@@ -127,4 +137,3 @@ export function ViralClipAccount() {
     </main>
   );
 }
-

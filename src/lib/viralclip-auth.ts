@@ -10,21 +10,30 @@ export type AuthUser = {
 
 export type AuthSession = {
   access_token: string;
-  refresh_token?: string;
-  expires_at?: number;
+  expires_at: number;
   user: AuthUser;
   provider: AuthProvider;
 };
 
 const sessionKey = "viralclip-auth-session";
-const pendingProviderKey = "viralclip-auth-provider";
+const pendingAuthKey = "viralclip-auth-pkce";
 const authEvent = "viralclip:auth-session";
 let memorySession: AuthSession | null | undefined;
+let pendingExchange: Promise<AuthSession | null> | undefined;
 
 function supabaseConfig() {
-  const url = import.meta.env["VITE_SUPABASE_URL"]?.trim().replace(/\/$/, "");
+  const configuredUrl = import.meta.env["VITE_SUPABASE_URL"]?.trim();
   const anonKey = import.meta.env["VITE_SUPABASE_ANON_KEY"]?.trim();
-  return url && anonKey ? { url, anonKey } : null;
+  if (!configuredUrl || !anonKey) return null;
+  try {
+    const url = new URL(configuredUrl);
+    const loopback = url.hostname === "localhost" || url.hostname === "127.0.0.1";
+    if (url.username || url.password || url.pathname !== "/" || url.search || url.hash) return null;
+    if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) return null;
+    return { url: url.origin, anonKey };
+  } catch {
+    return null;
+  }
 }
 
 export function hasHostedAuth() {
@@ -32,17 +41,16 @@ export function hasHostedAuth() {
 }
 
 function readSession(): AuthSession | null {
-  if (memorySession !== undefined) return memorySession;
-  try {
-    const raw = window.sessionStorage.getItem(sessionKey);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as AuthSession;
-    if (!parsed.access_token || !parsed.user?.id) return null;
-    if (parsed.expires_at && parsed.expires_at * 1000 < Date.now()) return null;
-    return parsed;
-  } catch {
-    return null;
+  if (memorySession === undefined) {
+    try {
+      const raw = window.sessionStorage.getItem(sessionKey);
+      const parsed = raw ? JSON.parse(raw) as AuthSession : null;
+      memorySession = parsed?.access_token && parsed.user?.id ? parsed : null;
+    } catch {
+      memorySession = null;
+    }
   }
+  return memorySession && memorySession.expires_at * 1000 > Date.now() ? memorySession : null;
 }
 
 function notify() {
@@ -82,49 +90,74 @@ export function authAvatar(session: AuthSession | null) {
   return typeof avatar === "string" ? avatar : undefined;
 }
 
-export function startHostedAuth(provider: AuthProvider) {
+function base64Url(bytes: Uint8Array) {
+  return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+}
+
+export async function startHostedAuth(provider: AuthProvider) {
   const config = supabaseConfig();
-  if (!config) return false;
+  if (!config) throw new Error("Google and GitHub sign-in need a configured Supabase project.");
+  if (!window.crypto?.subtle) throw new Error("Open ViralClip over HTTPS or localhost to sign in.");
+  const verifier = base64Url(window.crypto.getRandomValues(new Uint8Array(32)));
+  const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
   const redirectTo = `${window.location.origin}/account`;
-  try { window.sessionStorage.setItem(pendingProviderKey, provider); } catch { /* continue with redirect */ }
+  window.sessionStorage.setItem(pendingAuthKey, JSON.stringify({ provider, verifier }));
   const url = new URL(`${config.url}/auth/v1/authorize`);
   url.searchParams.set("provider", provider);
   url.searchParams.set("redirect_to", redirectTo);
-  url.searchParams.set("response_type", "token");
-  url.searchParams.set("flow_type", "implicit");
+  url.searchParams.set("code_challenge", base64Url(new Uint8Array(digest)));
+  url.searchParams.set("code_challenge_method", "s256");
   window.location.assign(url.toString());
-  return true;
 }
 
-export async function completeHostedAuth() {
-  const config = supabaseConfig();
-  if (!config || typeof window === "undefined") return null;
-  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-  const accessToken = hash.get("access_token");
-  if (!accessToken) return null;
-  const provider = hash.get("provider") === "github" || window.sessionStorage.getItem(pendingProviderKey) === "github" ? "github" : "google";
-  try {
-    const response = await fetch(`${config.url}/auth/v1/user`, {
-      headers: { apikey: config.anonKey, Authorization: `Bearer ${accessToken}` },
+export function completeHostedAuth(): Promise<AuthSession | null> {
+  if (pendingExchange) return pendingExchange;
+  const url = new URL(window.location.href);
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  const code = url.searchParams.get("code");
+  const authError = url.searchParams.has("error") || fragment.has("error");
+  const legacyToken = fragment.has("access_token");
+  if (!code && !authError && !legacyToken) return Promise.resolve(null);
+
+  for (const key of ["code", "error", "error_code", "error_description"]) url.searchParams.delete(key);
+  url.hash = "";
+  window.history.replaceState(window.history.state, "", url);
+
+  const exchange = async () => {
+    const config = supabaseConfig();
+    const raw = window.sessionStorage.getItem(pendingAuthKey);
+    window.sessionStorage.removeItem(pendingAuthKey);
+    const pending = raw ? JSON.parse(raw) as { provider: AuthProvider; verifier: string } : null;
+    if (!config || !code || authError || !pending?.verifier ||
+        (pending.provider !== "google" && pending.provider !== "github")) {
+      throw new Error("Sign-in could not be completed. Start again from this tab.");
+    }
+    const response = await fetch(`${config.url}/auth/v1/token?grant_type=pkce`, {
+      method: "POST",
+      headers: { apikey: config.anonKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ auth_code: code, code_verifier: pending.verifier }),
     });
-    if (!response.ok) throw new Error("The hosted auth service did not return a user profile.");
-    const user = (await response.json()) as AuthUser;
-    const expiresIn = Number(hash.get("expires_in") ?? 3600);
-    const refreshToken = hash.get("refresh_token");
-    writeSession({
-      access_token: accessToken,
-      ...(refreshToken ? { refresh_token: refreshToken } : {}),
-      expires_at: Math.floor(Date.now() / 1000) + expiresIn,
-      user,
-      provider,
-    });
-    window.sessionStorage.removeItem(pendingProviderKey);
-    window.history.replaceState({}, document.title, `${window.location.pathname}${window.location.search}`);
-    return readSession();
-  } catch {
-    writeSession(null);
-    return null;
-  }
+    if (!response.ok) throw new Error("The sign-in link expired or was already used. Try signing in again.");
+    const result = await response.json() as Omit<AuthSession, "provider" | "expires_at"> & {
+      expires_at?: number;
+      expires_in?: number;
+    };
+    const now = Math.floor(Date.now() / 1000);
+    const expiresAt = result.expires_at ?? (now + (result.expires_in ?? 0));
+    if (!result.access_token || !result.user?.id || !Number.isFinite(expiresAt) || expiresAt <= now) {
+      throw new Error("The sign-in service did not return a valid session.");
+    }
+    const session = {
+      access_token: result.access_token,
+      expires_at: expiresAt,
+      user: result.user,
+      provider: pending.provider,
+    };
+    writeSession(session);
+    return session;
+  };
+  pendingExchange = exchange().finally(() => { pendingExchange = undefined; });
+  return pendingExchange;
 }
 
 export function signOutHosted() {

@@ -103,6 +103,7 @@
 }
 .setup-steps button[aria-current] { color: var(--foreground); background: var(--brand-selected); }
 .setup-steps button:hover:not(:disabled) { background: var(--brand-selected); }
+.setup-steps button:disabled:not([aria-current]) { opacity: .48; cursor: not-allowed; }
 .look-options { display: grid; gap: 6px; min-width: 0; border: 0; padding: 0; margin: 0; }
 .look-options legend { padding: 0; margin: 0 0 8px; color: var(--foreground); font-size: .91rem; font-weight: 750; }
 .look-grid, .shape-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
